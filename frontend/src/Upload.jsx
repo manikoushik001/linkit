@@ -14,20 +14,7 @@ function Upload() {
 
   const qrRef = useRef(null);
 
-  /* 🌗 Theme */
-  useEffect(() => {
-    const t = localStorage.getItem("theme") || "light";
-    document.documentElement.setAttribute("data-theme", t);
-  }, []);
-
-  const toggleTheme = () => {
-    const cur = document.documentElement.getAttribute("data-theme");
-    const next = cur === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("theme", next);
-  };
-
-  /* ⏱ Clock */
+  /* ⏱ Clock (feature untouched) */
   useEffect(() => {
     const i = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(i);
@@ -42,7 +29,7 @@ function Upload() {
     return "FILE";
   };
 
-  /* ⬆ Upload */
+  /* ⬆ Upload (logic untouched) */
   const handleUpload = async () => {
     if (!file) {
       setStatus("Select a file to continue");
@@ -93,7 +80,7 @@ function Upload() {
     a.click();
   };
 
-  /* ⏳ Expiry text (NO permanent anymore) */
+  /* ⏳ Expiry text (logic untouched) */
   const expiryText = result
     ? (() => {
         const diff = new Date(result.expiresAt).getTime() - now;
@@ -106,28 +93,75 @@ function Upload() {
     : "";
 
   return (
-    <div className="page">
-      <div className="card">
-        <button className="theme-toggle" onClick={toggleTheme}>
-          {document.documentElement.getAttribute("data-theme") === "dark"
-            ? "Light"
-            : "Dark"}
-        </button>
+    <div
+      style={{
+        minHeight: "100vh",
+        background: "#def6fc",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        position: "relative",
+        padding: 20,
+      }}
+    >
+      {/* About LinkIt (Top Right) */}
+      <div
+        style={{
+          position: "absolute",
+          top: 20,
+          right: 20,
+          maxWidth: 320,
+          fontSize: 14,
+          lineHeight: 1.6,
+        }}
+      >
+        <strong>About LinkIt</strong>
+        <p>
+          LinkIt makes your files shareable as secure, temporary links.
+          No accounts. No tracking. Full control over access.
+        </p>
+        <p>
+          <strong style={{ color: "#0f766e" }}>Just LinkIt.</strong>
+        </p>
+        <p style={{ fontSize: 13 }}>
+          🔓 Open source • No login / signup required
+        </p>
+      </div>
 
-        <h2>LinkIt</h2>
-        <p className="subtitle">Secure. Temporary. Controlled.</p>
+      {/* Main Card */}
+      <div
+        style={{
+          width: "100%",
+          maxWidth: 460,
+          background: "#ffffff",
+          padding: 28,
+          borderRadius: 18,
+          boxShadow: "0 25px 50px rgba(0,0,0,0.12)",
+        }}
+      >
+        <h2 style={{ marginTop: 0 }}>LinkIt</h2>
+        <p style={{ marginTop: 4, color: "#475569" }}>
+          Secure. Temporary. Controlled.
+        </p>
 
         <div
-          className="drop-box"
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
             setFile(e.dataTransfer.files[0]);
           }}
+          style={{
+            border: "2px dashed #cbd5e1",
+            borderRadius: 14,
+            padding: 30,
+            textAlign: "center",
+            marginBottom: 16,
+            color: "#475569",
+          }}
         >
           {file ? (
             <>
-              <div className="file-icon">{fileBadge()}</div>
+              <div style={{ fontWeight: 600 }}>{fileBadge()}</div>
               <strong>{file.name}</strong>
             </>
           ) : (
@@ -169,29 +203,68 @@ function Upload() {
           </select>
         </label>
 
-        <button onClick={handleUpload} disabled={uploading}>
+        <button
+          onClick={handleUpload}
+          disabled={uploading}
+          style={{
+            background: "#aff0d5",
+            border: "none",
+            borderRadius: 10,
+            padding: 12,
+            fontWeight: 600,
+            cursor: "pointer",
+          }}
+        >
           {uploading ? "Uploading…" : "Create Link"}
         </button>
 
         {uploading && (
-          <div className="progress">
-            <div style={{ width: `${progress}%` }} />
+          <div style={{ marginTop: 10 }}>
+            <div
+              style={{
+                height: 8,
+                background: "#e5e7eb",
+                borderRadius: 4,
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{
+                  width: `${progress}%`,
+                  height: "100%",
+                  background: "#86efac",
+                }}
+              />
+            </div>
           </div>
         )}
 
-        {status && <p className="warning">{status}</p>}
+        {status && (
+          <p style={{ marginTop: 10, fontSize: 13 }}>{status}</p>
+        )}
 
         {result && (
           <>
-            <div className="divider" />
-            <p className="success">Link generated</p>
+            <hr style={{ margin: "20px 0" }} />
+            <p style={{ fontWeight: 600 }}>Link generated</p>
             <p>
               Expires in: <strong>{expiryText}</strong>
             </p>
 
-            <button onClick={copyLink}>Copy link</button>
+            <button
+              onClick={copyLink}
+              style={{
+                background: "#aff0d5",
+                border: "none",
+                borderRadius: 10,
+                padding: 10,
+                marginBottom: 12,
+              }}
+            >
+              Copy link
+            </button>
 
-            <div ref={qrRef} className="qr-box">
+            <div ref={qrRef} style={{ textAlign: "center" }}>
               <p>Scan to download</p>
               <QRCodeCanvas
                 value={result.downloadLink}
@@ -199,24 +272,33 @@ function Upload() {
                 level="H"
                 includeMargin
               />
-              <button onClick={downloadQR} style={{ marginTop: 10 }}>
+              <button
+                onClick={downloadQR}
+                style={{
+                  marginTop: 10,
+                  background: "#aff0d5",
+                  border: "none",
+                  borderRadius: 10,
+                  padding: 8,
+                }}
+              >
                 Download QR
               </button>
             </div>
           </>
         )}
 
-        {/* About Section */}
-        <div className="about">
-          <strong>What is LinkIt?</strong>
-          <p>
-            LinkIt turns your files into secure, temporary, shareable links.
-            Upload once, control access, and let the link expire automatically.
-          </p>
-          <p>
-            <em>Link it. Share it. Forget it.</em>
-          </p>
-        </div>
+        {/* Footer */}
+        <p
+          style={{
+            marginTop: 24,
+            fontSize: 12,
+            textAlign: "center",
+            color: "#64748b",
+          }}
+        >
+          © {new Date().getFullYear()} LinkIt — Open-source file sharing
+        </p>
       </div>
     </div>
   );
