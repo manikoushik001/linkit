@@ -1,10 +1,12 @@
 const EXPIRY_OPTIONS = {
   "10m": 10 * 60 * 1000,
-  "20m": 20 * 60 * 1000,
   "30m": 30 * 60 * 1000,
   "1h": 60 * 60 * 1000,
-  permanent: null,
+  "6h": 6 * 60 * 60 * 1000,
+  "12h": 12 * 60 * 60 * 1000,
+  "24h": 24 * 60 * 60 * 1000,
 };
+
 
 const File = require("./models/File");
 const cors = require("cors");

@@ -42,6 +42,7 @@ function Upload() {
     return "FILE";
   };
 
+  /* ⬆ Upload */
   const handleUpload = async () => {
     if (!file) {
       setStatus("Select a file to continue");
@@ -60,7 +61,7 @@ function Upload() {
 
     try {
       const res = await fetch(
-       "https://linkit-backend-qn0i.onrender.com/upload" ,
+        "https://linkit-backend-qn0i.onrender.com/upload",
         { method: "POST", body: fd }
       );
 
@@ -92,14 +93,15 @@ function Upload() {
     a.click();
   };
 
+  /* ⏳ Expiry text (NO permanent anymore) */
   const expiryText = result
     ? (() => {
-        if (!result.expiresAt) return "Permanent";
         const diff = new Date(result.expiresAt).getTime() - now;
         if (diff <= 0) return "Expired";
-        return `${Math.floor(diff / 60000)}m ${Math.floor(
-          (diff % 60000) / 1000
-        )}s`;
+        const h = Math.floor(diff / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        return `${h ? `${h}h ` : ""}${m}m ${s}s`;
       })()
     : "";
 
@@ -146,10 +148,11 @@ function Upload() {
           <strong>Link lifetime</strong>
           <select value={expiry} onChange={(e) => setExpiry(e.target.value)}>
             <option value="10m">10 minutes</option>
-            <option value="20m">20 minutes</option>
             <option value="30m">30 minutes</option>
             <option value="1h">1 hour</option>
-            <option value="permanent">Permanent</option>
+            <option value="6h">6 hours</option>
+            <option value="12h">12 hours</option>
+            <option value="24h">24 hours (max)</option>
           </select>
         </label>
 
@@ -190,13 +193,30 @@ function Upload() {
 
             <div ref={qrRef} className="qr-box">
               <p>Scan to download</p>
-              <QRCodeCanvas value={result.downloadLink} size={180} level="H" includeMargin />
+              <QRCodeCanvas
+                value={result.downloadLink}
+                size={180}
+                level="H"
+                includeMargin
+              />
               <button onClick={downloadQR} style={{ marginTop: 10 }}>
                 Download QR
               </button>
             </div>
           </>
         )}
+
+        {/* About Section */}
+        <div className="about">
+          <strong>What is LinkIt?</strong>
+          <p>
+            LinkIt turns your files into secure, temporary, shareable links.
+            Upload once, control access, and let the link expire automatically.
+          </p>
+          <p>
+            <em>Link it. Share it. Forget it.</em>
+          </p>
+        </div>
       </div>
     </div>
   );
