@@ -5,22 +5,10 @@ function Download() {
   const { filename } = useParams();
   const navigate = useNavigate();
 
-  const [info, setInfo] = useState(null);
+  const [fileInfo, setFileInfo] = useState(null);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now());
-
-  useEffect(() => {
-    const t = localStorage.getItem("theme") || "light";
-    document.documentElement.setAttribute("data-theme", t);
-  }, []);
-
-  const toggleTheme = () => {
-    const cur = document.documentElement.getAttribute("data-theme");
-    const next = cur === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("theme", next);
-  };
 
   useEffect(() => {
     const i = setInterval(() => setNow(Date.now()), 1000);
@@ -29,27 +17,29 @@ function Download() {
 
   useEffect(() => {
     fetch(`https://linkit-backend-qn0i.onrender.com/meta/${filename}`)
-
-      .then(async (r) => {
-        if (!r.ok) throw new Error("File not found");
-        return r.json();
+      .then(async (res) => {
+        if (!res.ok) throw new Error("File not found");
+        return res.json();
       })
-      .then((d) =>
-        setInfo({
-          ...d,
-          expiresAt: d.expiresAt ? new Date(d.expiresAt).getTime() : null,
-        })
-      )
+      .then((data) => {
+        setFileInfo({
+          ...data,
+          expiresAt: data.expiresAt
+            ? new Date(data.expiresAt).getTime()
+            : null,
+        });
+      })
       .catch((e) => setError(e.message));
   }, [filename]);
 
   const expiryText = (() => {
-    if (!info?.expiresAt) return "Permanent";
-    const diff = info.expiresAt - now;
+    if (!fileInfo?.expiresAt) return "Expired";
+    const diff = fileInfo.expiresAt - now;
     if (diff <= 0) return "Expired";
-    return `${Math.floor(diff / 60000)}m ${Math.floor(
-      (diff % 60000) / 1000
-    )}s`;
+    const h = Math.floor(diff / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    return `${h ? `${h}h ` : ""}${m}m ${s}s`;
   })();
 
   useEffect(() => {
@@ -60,63 +50,160 @@ function Download() {
 
   const download = () => {
     let url = `https://linkit-backend-qn0i.onrender.com/download/${filename}`;
-
     if (password) url += `?password=${encodeURIComponent(password)}`;
     window.location.href = url;
   };
 
   if (error)
     return (
-      <div className="page">
-        <div className="card">
-          <p className="error">{error}</p>
-          <button onClick={() => navigate("/")}>Go back</button>
+      <div
+        style={{
+          minHeight: "100vh",
+          background: "#def6fc",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <div
+          style={{
+            background: "#ffffff",
+            padding: 30,
+            borderRadius: 18,
+            boxShadow: "0 25px 50px rgba(0,0,0,0.12)",
+            maxWidth: 420,
+            width: "100%",
+            textAlign: "center",
+          }}
+        >
+          <h2>LinkIt</h2>
+          <p>{error}</p>
+          <button
+            onClick={() => navigate("/")}
+            style={{
+              background: "#22e656",
+              border: "none",
+              borderRadius: 10,
+              padding: 10,
+              marginTop: 12,
+            }}
+          >
+            Go back
+          </button>
+          <p
+            style={{
+              marginTop: 24,
+              fontSize: 12,
+              color: "#64748b",
+            }}
+          >
+            © {new Date().getFullYear()} LinkIt — Open-source file sharing
+          </p>
         </div>
       </div>
     );
 
-  if (!info)
+  if (!fileInfo)
     return (
-      <div className="page">
-        <div className="card">Loading…</div>
+      <div
+        style={{
+          minHeight: "100vh",
+          background: "#def6fc",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <div
+          style={{
+            background: "#ffffff",
+            padding: 30,
+            borderRadius: 18,
+            boxShadow: "0 25px 50px rgba(0,0,0,0.12)",
+            maxWidth: 420,
+            width: "100%",
+            textAlign: "center",
+          }}
+        >
+          <p>Loading…</p>
+        </div>
       </div>
     );
 
   return (
-    <div className="page">
-      <div className="card">
-        <button className="theme-toggle" onClick={toggleTheme}>
-          {document.documentElement.getAttribute("data-theme") === "dark"
-            ? "Light"
-            : "Dark"}
-        </button>
+    <div
+      style={{
+        minHeight: "100vh",
+        background: "#def6fc",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 20,
+      }}
+    >
+      <div
+        style={{
+          width: "100%",
+          maxWidth: 460,
+          background: "#ffffff",
+          padding: 28,
+          borderRadius: 18,
+          boxShadow: "0 25px 50px rgba(0,0,0,0.12)",
+        }}
+      >
+        <h2>LinkIt</h2>
+        <p style={{ color: "#475569" }}>Secure file download</p>
 
-        <h2>Download</h2>
+        <p>
+          <strong>File:</strong> {fileInfo.originalName}
+        </p>
+        <p>
+          <strong>Size:</strong>{" "}
+          {(fileInfo.size / 1024).toFixed(2)} KB
+        </p>
 
-        <p><strong>File:</strong> {info.originalName}</p>
-        <p><strong>Size:</strong> {(info.size / 1024).toFixed(2)} KB</p>
-
-        <div className="divider" />
+        <hr style={{ margin: "16px 0" }} />
 
         <p>
           Expires in:{" "}
-          <span className={expiryText === "Expired" ? "error" : ""}>
+          <strong style={{ color: expiryText === "Expired" ? "#dc2626" : "" }}>
             {expiryText}
-          </span>
+          </strong>
         </p>
 
         <input
           type="password"
-          placeholder="Password (if required)"
+          placeholder="Enter password (if required)"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
 
-        <button onClick={download} disabled={expiryText === "Expired"}>
+        <button
+          onClick={download}
+          disabled={expiryText === "Expired"}
+          style={{
+            background: "#22e656",
+            border: "none",
+            borderRadius: 10,
+            padding: 12,
+            fontWeight: 600,
+            cursor: "pointer",
+            marginTop: 10,
+          }}
+        >
           Download
         </button>
 
-        <p className="warning">Download limits are enforced</p>
+        <p
+          style={{
+            marginTop: 24,
+            fontSize: 12,
+            textAlign: "center",
+            color: "#64748b",
+          }}
+        >
+          © {new Date().getFullYear()} LinkIt — Open-source file sharing
+        </p>
       </div>
     </div>
   );

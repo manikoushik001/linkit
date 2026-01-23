@@ -14,7 +14,6 @@ function Upload() {
 
   const qrRef = useRef(null);
 
-  /* ⏱ Clock (feature untouched) */
   useEffect(() => {
     const i = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(i);
@@ -29,7 +28,6 @@ function Upload() {
     return "FILE";
   };
 
-  /* ⬆ Upload (logic untouched) */
   const handleUpload = async () => {
     if (!file) {
       setStatus("Select a file to continue");
@@ -51,7 +49,6 @@ function Upload() {
         "https://linkit-backend-qn0i.onrender.com/upload",
         { method: "POST", body: fd }
       );
-
       setProgress(80);
       const data = await res.json();
       setResult(data);
@@ -73,14 +70,12 @@ function Upload() {
   const downloadQR = () => {
     const canvas = qrRef.current?.querySelector("canvas");
     if (!canvas) return;
-
     const a = document.createElement("a");
     a.href = canvas.toDataURL("image/png");
     a.download = "LinkIt-QR.png";
     a.click();
   };
 
-  /* ⏳ Expiry text (logic untouched) */
   const expiryText = result
     ? (() => {
         const diff = new Date(result.expiresAt).getTime() - now;
@@ -104,7 +99,6 @@ function Upload() {
         padding: 20,
       }}
     >
-      {/* About LinkIt (Top Right) */}
       <div
         style={{
           position: "absolute",
@@ -128,7 +122,6 @@ function Upload() {
         </p>
       </div>
 
-      {/* Main Card */}
       <div
         style={{
           width: "100%",
@@ -139,7 +132,7 @@ function Upload() {
           boxShadow: "0 25px 50px rgba(0,0,0,0.12)",
         }}
       >
-        <h2 style={{ marginTop: 0 }}>LinkIt</h2>
+        <h2>LinkIt</h2>
         <p style={{ marginTop: 4, color: "#475569" }}>
           Secure. Temporary. Controlled.
         </p>
@@ -207,7 +200,7 @@ function Upload() {
           onClick={handleUpload}
           disabled={uploading}
           style={{
-            background: "#aff0d5",
+            background: "#22e656",
             border: "none",
             borderRadius: 10,
             padding: 12,
@@ -232,16 +225,14 @@ function Upload() {
                 style={{
                   width: `${progress}%`,
                   height: "100%",
-                  background: "#86efac",
+                  background: "#22e656",
                 }}
               />
             </div>
           </div>
         )}
 
-        {status && (
-          <p style={{ marginTop: 10, fontSize: 13 }}>{status}</p>
-        )}
+        {status && <p style={{ marginTop: 10 }}>{status}</p>}
 
         {result && (
           <>
@@ -254,7 +245,7 @@ function Upload() {
             <button
               onClick={copyLink}
               style={{
-                background: "#aff0d5",
+                background: "#22e656",
                 border: "none",
                 borderRadius: 10,
                 padding: 10,
@@ -276,7 +267,7 @@ function Upload() {
                 onClick={downloadQR}
                 style={{
                   marginTop: 10,
-                  background: "#aff0d5",
+                  background: "#22e656",
                   border: "none",
                   borderRadius: 10,
                   padding: 8,
@@ -288,7 +279,6 @@ function Upload() {
           </>
         )}
 
-        {/* Footer */}
         <p
           style={{
             marginTop: 24,
