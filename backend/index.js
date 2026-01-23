@@ -113,7 +113,7 @@ app.post("/upload", uploadLimiter, upload.single("file"), async (req, res) => {
   });
 
   res.json({
-    downloadLink: `https://linkit.vercel.app/download/${file.filename}`,
+    downloadLink: `https://linkit-zeta.vercel.app/download/${file.filename}`,
     expiresAt,
   });
 });
