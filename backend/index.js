@@ -113,10 +113,12 @@ app.post("/upload", uploadLimiter, upload.single("file"), async (req, res) => {
   });
 
   res.json({
-    downloadLink: `https://linkit-zeta.vercel.app/download/${file.filename}`,
-    expiresAt,
-  });
+  message: "Upload successful",
+  downloadLink: `https://linkit-zeta.vercel.app/download/${file.filename}`,
+  expiresAt,
+  maxDownloads,
 });
+
 
 setInterval(async () => {
   const now = new Date();
