@@ -60,7 +60,7 @@ function Upload() {
 
     try {
       const res = await fetch(
-        "https://linkit-backend.onrender.com/upload",
+       "https://linkit-backend-qn0i.onrender.com/upload" ,
         { method: "POST", body: fd }
       );
 

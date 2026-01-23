@@ -28,7 +28,8 @@ function Download() {
   }, []);
 
   useEffect(() => {
-    fetch(`https://linkit-backend.onrender.com/meta/${filename}`)
+    fetch(`https://linkit-backend-qn0i.onrender.com/meta/${filename}`)
+
       .then(async (r) => {
         if (!r.ok) throw new Error("File not found");
         return r.json();
@@ -58,7 +59,8 @@ function Download() {
   }, [expiryText, navigate]);
 
   const download = () => {
-    let url = `https://linkit-backend.onrender.com/download/${filename}`;
+    let url = `https://linkit-backend-qn0i.onrender.com/download/${filename}`;
+
     if (password) url += `?password=${encodeURIComponent(password)}`;
     window.location.href = url;
   };
