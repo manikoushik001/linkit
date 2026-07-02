@@ -8,35 +8,52 @@ function Upload() {
   const [maxDownloads, setMaxDownloads] = useState(1);
   const [result, setResult] = useState(null);
   const [status, setStatus] = useState("");
+  const [statusType, setStatusType] = useState(""); // "success" | "error" | "info"
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [now, setNow] = useState(Date.now());
+  const [theme, setTheme] = useState(
+    document.documentElement.getAttribute("data-theme") || "light"
+  );
 
   const qrRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     const i = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(i);
   }, []);
 
+  const toggleTheme = () => {
+    const nextTheme = theme === "light" ? "dark" : "light";
+    setTheme(nextTheme);
+    document.documentElement.setAttribute("data-theme", nextTheme);
+    localStorage.setItem("theme", nextTheme);
+  };
+
   const fileBadge = () => {
-    if (!file) return "FILE";
-    if (file.type.startsWith("image")) return "IMG";
-    if (file.type.startsWith("video")) return "VID";
-    if (file.type.includes("pdf")) return "PDF";
-    if (file.type.includes("zip")) return "ZIP";
-    return "FILE";
+    if (!file) return { label: "FILE", className: "badge" };
+    const type = file.type.toLowerCase();
+    if (type.startsWith("image/")) return { label: "IMAGE", className: "badge badge-image" };
+    if (type.startsWith("video/")) return { label: "VIDEO", className: "badge badge-video" };
+    if (type.includes("pdf")) return { label: "PDF", className: "badge badge-pdf" };
+    if (type.includes("zip") || type.includes("rar") || type.includes("tar") || type.includes("compressed")) {
+      return { label: "ZIP/ARCHIVE", className: "badge badge-zip" };
+    }
+    return { label: "FILE", className: "badge" };
   };
 
   const handleUpload = async () => {
     if (!file) {
-      setStatus("Select a file to continue");
+      setStatus("Please select a file to continue");
+      setStatusType("error");
       return;
     }
 
     setUploading(true);
-    setStatus("Uploading…");
-    setProgress(30);
+    setStatus("Uploading your file...");
+    setStatusType("info");
+    setProgress(20);
 
     const fd = new FormData();
     fd.append("file", file);
@@ -45,26 +62,50 @@ function Upload() {
     fd.append("maxDownloads", maxDownloads);
 
     try {
-      const res = await fetch(
-        "https://linkit-backend-qn0i.onrender.com/upload",
-        { method: "POST", body: fd }
-      );
-      setProgress(80);
+      setProgress(50);
+      
+      // Dynamic API base URL resolution
+      const API_BASE_URL =
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1"
+          ? "http://localhost:5000"
+          : (import.meta.env.VITE_API_URL || "https://linkit-backend-qn0i.onrender.com");
+
+      const res = await fetch(`${API_BASE_URL}/upload`, {
+        method: "POST",
+        body: fd,
+      });
+
+      setProgress(85);
       const data = await res.json();
-      setResult(data);
+      
+      if (res.ok) {
+        setResult(data);
+        setStatus("Upload completed successfully!");
+        setStatusType("success");
+      } else {
+        setStatus(data.error || "Upload failed");
+        setStatusType("error");
+      }
       setProgress(100);
-      setStatus("");
-    } catch {
-      setStatus("Upload failed");
+    } catch (err) {
+      setStatus("Upload failed. Make sure the backend server is running.");
+      setStatusType("error");
+      setProgress(0);
     }
 
     setUploading(false);
   };
 
   const copyLink = () => {
+    if (!result?.downloadLink) return;
     navigator.clipboard.writeText(result.downloadLink);
-    setStatus("Link copied");
-    setTimeout(() => setStatus(""), 2000);
+    setStatus("Link copied to clipboard!");
+    setStatusType("success");
+    setTimeout(() => {
+      setStatus("");
+      setStatusType("");
+    }, 3000);
   };
 
   const downloadQR = () => {
@@ -72,8 +113,16 @@ function Upload() {
     if (!canvas) return;
     const a = document.createElement("a");
     a.href = canvas.toDataURL("image/png");
-    a.download = "LinkIt-QR.png";
+    a.download = `LinkIt-${file?.name || "QR"}.png`;
     a.click();
+  };
+
+  const formatSize = (bytes) => {
+    if (bytes === 0) return "0 Bytes";
+    const k = 1024;
+    const sizes = ["Bytes", "KB", "MB", "GB"];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   };
 
   const expiryText = result
@@ -87,207 +136,200 @@ function Upload() {
       })()
     : "";
 
+  const badgeInfo = fileBadge();
+
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "#def6fc",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        position: "relative",
-        padding: 20,
-      }}
-    >
-      <div
-        style={{
-          position: "absolute",
-          top: 20,
-          right: 20,
-          maxWidth: 320,
-          fontSize: 14,
-          lineHeight: 1.6,
-        }}
-      >
-        <strong>About LinkIt</strong>
-        <p>
-          LinkIt makes your files shareable as secure, temporary links.
-          No accounts. No tracking. Full control over access.
-        </p>
-        <p>
-          <strong style={{ color: "#0f766e" }}>Just LinkIt.</strong>
-        </p>
-        <p style={{ fontSize: 13 }}>
-          🔓 Open source • No login / signup required
-        </p>
+    <div className="app-container">
+      <div className="theme-toggle-container">
+        <button onClick={toggleTheme} className="theme-toggle-btn" aria-label="Toggle Theme">
+          {theme === "light" ? "🌙" : "☀️"}
+        </button>
       </div>
 
-      <div
-        style={{
-          width: "100%",
-          maxWidth: 460,
-          background: "#ffffff",
-          padding: 28,
-          borderRadius: 18,
-          boxShadow: "0 25px 50px rgba(0,0,0,0.12)",
-        }}
-      >
+      <div className="card">
         <h2>LinkIt</h2>
-        <p style={{ marginTop: 4, color: "#475569" }}>
-          Secure. Temporary. Controlled.
-        </p>
+        <p className="subtitle" style={{ marginBottom: 20 }}>Secure, temporary, controlled file sharing.</p>
+
+        <div className="info-sidebar">
+          <strong>About LinkIt</strong>
+          <p style={{ marginTop: 4, fontSize: 13 }}>
+            Share files as secure links with customized password protection, 
+            download limits, and automatic expiration. No accounts required.
+          </p>
+        </div>
 
         <div
+          onClick={() => fileInputRef.current?.click()}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
-            setFile(e.dataTransfer.files[0]);
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+              setFile(e.dataTransfer.files[0]);
+            }
           }}
-          style={{
-            border: "2px dashed #cbd5e1",
-            borderRadius: 14,
-            padding: 30,
-            textAlign: "center",
-            marginBottom: 16,
-            color: "#475569",
-          }}
+          className="dropzone"
         >
+          <div className="dropzone-icon">
+            {file ? "📄" : "📤"}
+          </div>
           {file ? (
-            <>
-              <div style={{ fontWeight: 600 }}>{fileBadge()}</div>
-              <strong>{file.name}</strong>
-            </>
+            <div>
+              <span className={badgeInfo.className}>{badgeInfo.label}</span>
+              <div style={{ fontWeight: 600, marginTop: 4, wordBreak: "break-all" }}>
+                {file.name}
+              </div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>
+                {formatSize(file.size)}
+              </div>
+            </div>
           ) : (
-            "Drag & drop your file"
+            <div>
+              <strong style={{ color: "var(--primary)" }}>Drag & drop file</strong>
+              <div style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 4 }}>
+                or click to browse local files
+              </div>
+            </div>
           )}
         </div>
 
-        <input type="file" onChange={(e) => setFile(e.target.files[0])} />
+        <div className="file-input-wrapper" style={{ display: "none" }}>
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            onChange={(e) => {
+              if (e.target.files && e.target.files.length > 0) {
+                setFile(e.target.files[0]);
+              }
+            }} 
+          />
+        </div>
 
-        <input
-          type="password"
-          placeholder="Optional password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+        <div className="form-group">
+          <label className="form-label">Password protection (optional)</label>
+          <input
+            type="password"
+            placeholder="Set a password to restrict access"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
 
-        <label>
-          <strong>Link lifetime</strong>
-          <select value={expiry} onChange={(e) => setExpiry(e.target.value)}>
-            <option value="10m">10 minutes</option>
-            <option value="30m">30 minutes</option>
-            <option value="1h">1 hour</option>
-            <option value="6h">6 hours</option>
-            <option value="12h">12 hours</option>
-            <option value="24h">24 hours (max)</option>
-          </select>
-        </label>
-
-        <label>
-          <strong>Download limit</strong>
-          <select
-            value={maxDownloads}
-            onChange={(e) => setMaxDownloads(Number(e.target.value))}
-          >
-            <option value={1}>Once</option>
-            <option value={2}>Twice</option>
-            <option value={5}>Five times</option>
-            <option value={9999}>Unlimited</option>
-          </select>
-        </label>
+        <div className="form-group" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <div>
+            <label className="form-label">Link lifetime</label>
+            <select value={expiry} onChange={(e) => setExpiry(e.target.value)}>
+              <option value="10m">10 minutes</option>
+              <option value="30m">30 minutes</option>
+              <option value="1h">1 hour</option>
+              <option value="6h">6 hours</option>
+              <option value="12h">12 hours</option>
+              <option value="24h">24 hours (max)</option>
+            </select>
+          </div>
+          <div>
+            <label className="form-label">Download limit</label>
+            <select
+              value={maxDownloads}
+              onChange={(e) => setMaxDownloads(Number(e.target.value))}
+            >
+              <option value={1}>1 download</option>
+              <option value={2}>2 downloads</option>
+              <option value={5}>5 downloads</option>
+              <option value={9999}>Unlimited</option>
+            </select>
+          </div>
+        </div>
 
         <button
           onClick={handleUpload}
           disabled={uploading}
-          style={{
-            background: "#22e656",
-            border: "none",
-            borderRadius: 10,
-            padding: 12,
-            fontWeight: 600,
-            cursor: "pointer",
-          }}
+          className="btn btn-primary"
+          style={{ marginTop: 8 }}
         >
-          {uploading ? "Uploading…" : "Create Link"}
+          {uploading ? (
+            <>
+              <span className="spinner">⌛</span> Uploading...
+            </>
+          ) : (
+            <>
+              ⚡ Create Link
+            </>
+          )}
         </button>
 
         {uploading && (
-          <div style={{ marginTop: 10 }}>
-            <div
-              style={{
-                height: 8,
-                background: "#e5e7eb",
-                borderRadius: 4,
-                overflow: "hidden",
-              }}
-            >
-              <div
-                style={{
-                  width: `${progress}%`,
-                  height: "100%",
-                  background: "#22e656",
-                }}
-              />
+          <div className="progress-container">
+            <div className="progress-track">
+              <div className="progress-bar" style={{ width: `${progress}%` }}></div>
+            </div>
+            <div style={{ textAlign: "right", fontSize: 12, marginTop: 4, color: "var(--text-muted)" }}>
+              {progress}%
             </div>
           </div>
         )}
 
-        {status && <p style={{ marginTop: 10 }}>{status}</p>}
+        {status && (
+          <div className={`alert ${statusType === "error" ? "alert-error" : "alert-success"}`}>
+            <span>{statusType === "error" ? "⚠️" : "✨"}</span>
+            <span>{status}</span>
+          </div>
+        )}
 
         {result && (
-          <>
-            <hr style={{ margin: "20px 0" }} />
-            <p style={{ fontWeight: 600 }}>Link generated</p>
-            <p>
-              Expires in: <strong>{expiryText}</strong>
+          <div className="results-card">
+            <h3 style={{ fontSize: 18, marginBottom: 12 }}>✨ Link Generated Successfully!</h3>
+            
+            <div className="form-group" style={{ marginBottom: 12 }}>
+              <label className="form-label">Share link</label>
+              <input
+                type="text"
+                readOnly
+                value={result.downloadLink}
+                onClick={(e) => e.target.select()}
+                style={{ cursor: "pointer", background: "var(--input-bg)" }}
+              />
+            </div>
+
+            <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 16 }}>
+              This link will expire in <strong>{expiryText}</strong> or after reaching the download limit.
             </p>
 
-            <button
-              onClick={copyLink}
-              style={{
-                background: "#22e656",
-                border: "none",
-                borderRadius: 10,
-                padding: 10,
-                marginBottom: 12,
-              }}
-            >
-              Copy link
-            </button>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12, marginBottom: 20 }}>
+              <button onClick={copyLink} className="btn btn-success">
+                📋 Copy Link
+              </button>
+            </div>
 
-            <div ref={qrRef} style={{ textAlign: "center" }}>
-              <p>Scan to download</p>
+            <div ref={qrRef} className="qr-wrapper">
+              <p style={{ fontSize: 12, fontWeight: 600, color: "#1e293b", marginBottom: 8, textAlign: "center" }}>
+                Scan to download
+              </p>
               <QRCodeCanvas
                 value={result.downloadLink}
-                size={180}
+                size={160}
                 level="H"
-                includeMargin
+                includeMargin={false}
               />
               <button
                 onClick={downloadQR}
-                style={{
-                  marginTop: 10,
-                  background: "#22e656",
-                  border: "none",
-                  borderRadius: 10,
-                  padding: 8,
-                }}
+                className="btn btn-secondary"
+                style={{ marginTop: 12, padding: "8px 12px", fontSize: 13 }}
               >
-                Download QR
+                💾 Download QR
               </button>
             </div>
-          </>
+          </div>
         )}
 
         <p
           style={{
-            marginTop: 24,
+            marginTop: 28,
             fontSize: 12,
             textAlign: "center",
-            color: "#64748b",
+            color: "var(--text-muted)",
           }}
         >
-          © {new Date().getFullYear()} LinkIt — Open-source file sharing
+          © {new Date().getFullYear()} LinkIt — Temporary File Sharing
         </p>
       </div>
     </div>

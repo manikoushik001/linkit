@@ -7,28 +7,51 @@ function Download() {
   const [fileInfo, setFileInfo] = useState(null);
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
-  const [statusType, setStatusType] = useState("");
+  const [statusType, setStatusType] = useState(""); // "success" | "error" | "info"
   const [now, setNow] = useState(Date.now());
   const [downloading, setDownloading] = useState(false);
+  const [theme, setTheme] = useState(
+    document.documentElement.getAttribute("data-theme") || "light"
+  );
 
   useEffect(() => {
     const i = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(i);
   }, []);
 
+  const toggleTheme = () => {
+    const nextTheme = theme === "light" ? "dark" : "light";
+    setTheme(nextTheme);
+    document.documentElement.setAttribute("data-theme", nextTheme);
+    localStorage.setItem("theme", nextTheme);
+  };
+
   useEffect(() => {
-    fetch(`https://linkit-backend-qn0i.onrender.com/meta/${filename}`)
+    // Dynamic API base URL resolution
+    const API_BASE_URL =
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1"
+        ? "http://localhost:5000"
+        : (import.meta.env.VITE_API_URL || "https://linkit-backend-qn0i.onrender.com");
+
+    setMessage("Fetching file details...");
+    setStatusType("info");
+
+    fetch(`${API_BASE_URL}/meta/${filename}`)
       .then(async (res) => {
-        if (!res.ok) throw new Error("Link expired or file not found");
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || "Link expired or file not found");
+        }
         return res.json();
       })
       .then((data) => {
         setFileInfo({
           ...data,
-          expiresAt: data.expiresAt
-            ? new Date(data.expiresAt).getTime()
-            : null,
+          expiresAt: data.expiresAt ? new Date(data.expiresAt).getTime() : null,
         });
+        setMessage("");
+        setStatusType("");
       })
       .catch((e) => {
         setMessage(e.message);
@@ -37,7 +60,7 @@ function Download() {
   }, [filename]);
 
   const expiryText = (() => {
-    if (!fileInfo?.expiresAt) return "Expired";
+    if (!fileInfo?.expiresAt) return "Never";
     const diff = fileInfo.expiresAt - now;
     if (diff <= 0) return "Expired";
     const h = Math.floor(diff / 3600000);
@@ -46,12 +69,27 @@ function Download() {
     return `${h ? `${h}h ` : ""}${m}m ${s}s`;
   })();
 
+  const formatSize = (bytes) => {
+    if (!bytes) return "0 Bytes";
+    const k = 1024;
+    const sizes = ["Bytes", "KB", "MB", "GB"];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+  };
+
   const download = async () => {
     setDownloading(true);
-    setMessage("");
-    setStatusType("");
+    setMessage("Downloading started...");
+    setStatusType("info");
 
-    let url = `https://linkit-backend-qn0i.onrender.com/download/${filename}`;
+    // Dynamic API base URL resolution
+    const API_BASE_URL =
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1"
+        ? "http://localhost:5000"
+        : (import.meta.env.VITE_API_URL || "https://linkit-backend-qn0i.onrender.com");
+
+    let url = `${API_BASE_URL}/download/${filename}`;
     if (password) url += `?password=${encodeURIComponent(password)}`;
 
     try {
@@ -70,10 +108,10 @@ function Download() {
       a.download = fileInfo.originalName;
       a.click();
 
-      setMessage("Download completed successfully");
+      setMessage("Download completed successfully!");
       setStatusType("success");
     } catch {
-      setMessage("Network error during download");
+      setMessage("Network error occurred during download");
       setStatusType("error");
     }
 
@@ -81,98 +119,71 @@ function Download() {
   };
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "#def6fc",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 20,
-      }}
-    >
-      <div
-        style={{
-          width: "100%",
-          maxWidth: 460,
-          background: "#ffffff",
-          padding: 28,
-          borderRadius: 18,
-          boxShadow: "0 25px 50px rgba(0,0,0,0.12)",
-        }}
-      >
+    <div className="app-container">
+      <div className="theme-toggle-container">
+        <button onClick={toggleTheme} className="theme-toggle-btn" aria-label="Toggle Theme">
+          {theme === "light" ? "🌙" : "☀️"}
+        </button>
+      </div>
+
+      <div className="card">
         <h2>LinkIt</h2>
-        <p style={{ color: "#475569" }}>Secure file download</p>
+        <p className="subtitle">Secure temporary file download.</p>
 
         {fileInfo && (
-          <>
-            <p>
-              <strong>File:</strong> {fileInfo.originalName}
-            </p>
-            <p>
-              <strong>Size:</strong>{" "}
-              {(fileInfo.size / 1024).toFixed(2)} KB
-            </p>
+          <div style={{ marginTop: 24 }}>
+            <div className="form-group" style={{ background: "var(--input-bg)", padding: 16, borderRadius: 16, border: "1px solid var(--border)", marginBottom: 20 }}>
+              <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 4 }}>File Name</div>
+              <div style={{ fontWeight: 700, fontSize: 16, wordBreak: "break-all" }}>{fileInfo.originalName}</div>
+              <div style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 8 }}>Size: <strong>{formatSize(fileInfo.size)}</strong></div>
+            </div>
 
-            <hr style={{ margin: "16px 0" }} />
-
-            <p>
-              Expires in:{" "}
-              <strong
-                style={{
-                  color: expiryText === "Expired" ? "#dc2626" : "",
-                }}
-              >
+            <div className="form-group" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+              <span className="form-label" style={{ margin: 0 }}>Expires in:</span>
+              <strong style={{ color: expiryText === "Expired" ? "var(--error)" : "var(--primary)", fontSize: 15 }}>
                 {expiryText}
               </strong>
-            </p>
+            </div>
 
-            <input
-              type="password"
-              placeholder="Enter password (if required)"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            {fileInfo.password && (
+              <div className="form-group">
+                <label className="form-label">Password Required</label>
+                <input
+                  type="password"
+                  placeholder="Enter file password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+            )}
 
             <button
               onClick={download}
               disabled={expiryText === "Expired" || downloading}
-              style={{
-                background: "#22e656",
-                border: "none",
-                borderRadius: 10,
-                padding: 12,
-                fontWeight: 600,
-                cursor: "pointer",
-                marginTop: 10,
-              }}
+              className="btn btn-primary"
+              style={{ marginTop: 12 }}
             >
-              {downloading ? "Downloading…" : "Download"}
+              {downloading ? "📥 Downloading..." : "📥 Download File"}
             </button>
-          </>
+          </div>
         )}
 
         {message && (
-          <p
-            style={{
-              marginTop: 16,
-              fontWeight: 600,
-              color: statusType === "error" ? "#dc2626" : "#16a34a",
-            }}
-          >
-            {message}
-          </p>
+          <div className={`alert ${statusType === "error" ? "alert-error" : (statusType === "success" ? "alert-success" : "alert-success")}`} style={{ opacity: 0.9 }}>
+            <span>{statusType === "error" ? "⚠️" : (statusType === "success" ? "✨" : "⌛")}</span>
+            <span>{message}</span>
+          </div>
         )}
 
         <p
           style={{
-            marginTop: 24,
+            marginTop: 32,
             fontSize: 12,
             textAlign: "center",
-            color: "#64748b",
+            color: "var(--text-muted)",
           }}
         >
-          © {new Date().getFullYear()} LinkIt — Open-source file sharing
+          © {new Date().getFullYear()} LinkIt — Temporary File Sharing
         </p>
       </div>
     </div>

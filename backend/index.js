@@ -38,7 +38,13 @@ app.use(
   cors({
     origin: (origin, cb) => {
       if (!origin) return cb(null, true);
-      if (origin.endsWith(".vercel.app")) return cb(null, true);
+      if (
+        origin.endsWith(".vercel.app") ||
+        origin.startsWith("http://localhost:") ||
+        origin.startsWith("http://127.0.0.1:")
+      ) {
+        return cb(null, true);
+      }
       return cb(null, false);
     },
   })
@@ -157,9 +163,10 @@ app.post("/upload", uploadLimiter, upload.single("file"), async (req, res) => {
     downloads: 0,
   });
 
+  const frontendUrl = req.headers.origin || process.env.FRONTEND_URL || "https://linkit-zeta.vercel.app";
   res.json({
     message: "Upload successful",
-    downloadLink: `https://linkit-zeta.vercel.app/download/${file.filename}`,
+    downloadLink: `${frontendUrl}/download/${file.filename}`,
     expiresAt,
     maxDownloads,
   });
@@ -175,7 +182,7 @@ setInterval(async () => {
 
   for (const f of files) {
     if (f.expiresAt && f.expiresAt < now) {
-      fs.unlink(`uploads/${f.filename}`, () => {});
+      fs.unlink(path.join(__dirname, "uploads", f.filename), () => {});
       await f.deleteOne();
     }
   }
